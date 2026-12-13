@@ -12,8 +12,15 @@ if ($current -ne $branch) { throw "Branche requise: $branch" }
 $dirty = & git -C $root status --porcelain
 Check-Git
 if ($dirty) { throw 'Arbre de travail non propre. Aucun pull ni build effectue.' }
-& git -C $root pull --ff-only origin $branch
+# Feedback commits may remain local while new workshop scripts arrive.
+# Replay them without publishing them or creating merge commits.
+& git -C $root fetch origin $branch
 Check-Git
+& git -C $root rebase FETCH_HEAD
+if ($LASTEXITCODE -ne 0) {
+    & git -C $root rebase --abort
+    throw 'Rebase impossible: conflit Git. Les retours locaux sont conserves; aucun build effectue.'
+}
 $source = & git -C $root rev-parse HEAD
 Check-Git
 $exe = Join-Path $root 'vendor\blender\blender.exe'
