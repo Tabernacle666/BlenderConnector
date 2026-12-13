@@ -54,6 +54,7 @@ adapt(old["interior"],[
     ('(.009,.75,.006)','(.009,.80,.006)')
 ])
 adapt(old["captures"],[
+    ('Path(__file__).stem+".blend"', '"011-f256-bus-frontfix.blend"'),
     ('(-1.28,-2.45,1.99),52)]','(-1.28,-2.45,1.99),52),\n      ("06_entry_steps",225,(3,-1.35,1.85),(.65,-1.35,1.10),31),\n      ("07_driver_forward",1,(-.48,-1.93,1.99),(-.2,-.55,2.21),22)]')
 ])
 
@@ -82,8 +83,8 @@ def transition():
     for n in ("DOOR_BASE_L","DOOR_BASE_R","WIPER_L","WIPER_R","VISOR_L","VISOR_R","DIESEL_TANK","SEAT_L","SEAT_R"):
         o=bpy.data.objects.get(n)
         if o:discard(o)
-    for o in list(bpy.context.scene.objects):
-        if o.name.startswith(("ROOF_LAMP_","ROOF_AUX_","BUS_CORNER_")):discard(o)
+    roof_modules=[o for o in bpy.context.scene.objects if o.name.startswith(("ROOF_LAMP_","ROOF_AUX_","BUS_CORNER_"))]
+    for o in roof_modules:discard(o)
     fixed=("Rear cab pressing","Rear stiffener","Rear glass","Rear seal","Backlight header","Pressed compound crown","Headlining","Rain gutter","Front header","B pillar","B pillar foot","B pillar trim","Rocker","Threshold","Step outrigger","Step bracket","Step bolt","Step tray","Extruded grip","Tread bolts","Fixed pillar keeper","Laminated windshield","Windshield gasket","A pillar","A pillar trim","Floor pan","Rubber mat","Floor runner","Seat pedestal","Track","Seat nut","Bench cushion","Bench back","Vinyl pleat","Back pleat","Seat bolster","Back bolster","Piping","Back piping","Retractor","Buckle","Release","Seat belt strap","D loop","Anchor","Dome","Diffuser","Mirror stem","Rear view","Mirror","Feed","Battery lead")
     for o in list(bpy.context.scene.objects):
         if o.parent==root and any(name(o)==n or name(o).startswith(n+".") for n in fixed):
@@ -183,6 +184,6 @@ def transition():
     assert bpy.data.objects.get("TILT_FRONT") is not None
 
 g["transition"]=transition
+adapt(old["build"],[('"first visual prototype; no OASIS runtime validation"','"011 integral coach front; OASIS runtime validation pending"')])
 def build(output_dir):
-    old["build"](output_dir)
-    # 010 recovery save is retained in its own output directory; final runner writes 011.
+    g["build"](output_dir)
