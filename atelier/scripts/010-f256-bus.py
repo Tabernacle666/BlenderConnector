@@ -143,7 +143,7 @@ def label(n,txt,p,size,m,parent,normal="rear"):
     # local text XY; normal +Z -> target
     o.rotation_mode="QUATERNION"
     if normal=="rear":o.rotation_quaternion=Quaternion((1,0,0),PI/2)
-    elif normal=="front":o.rotation_quaternion=Quaternion((0,1,0),PI)@Quaternion((1,0,0),PI/2)
+    elif normal=="front":o.rotation_quaternion=Quaternion((0,0,1),PI)@Quaternion((1,0,0),PI/2)
     elif normal=="left":o.rotation_quaternion=Quaternion((0,0,1),-PI/2)@Quaternion((1,0,0),PI/2)
     else:o.rotation_quaternion=Quaternion((0,0,1),PI/2)@Quaternion((1,0,0),PI/2)
     return o
@@ -186,14 +186,14 @@ def sidewall(s):
     span("Header",x,back,YF,2.51,EAVE,"yellow",BODY,.044)
     span("Waist",x,back,front,FL,1.84,"yellow",BODY,.044)
     # skirt between frame floor and lower edge, split over the wheel
-    center=-6.5024;radius=.64
+    center=-6.5024;radius=.60
     lo,hi=center-radius,center+radius
     for a,b in ((back,lo),(hi,front)):
         span("Skirt",x,a,b,.67,FL,"yellow",BODY,.04)
     for i in range(32):
         a=PI*i/32;b=PI*(i+1)/32
         ya=center+radius*math.cos(a);yb=center+radius*math.cos(b)
-        za=.70+radius*math.sin(a);zb=.70+radius*math.sin(b)
+        za=.52+radius*math.sin(a);zb=.52+radius*math.sin(b)
         # opening extends into waist: waist bottom is moved above arch locally by floor
         if max(za,zb)<FL:
             panel("Wheel opening skin",[(ya,za),(yb,zb),(yb,FL),(ya,FL)],.04,"yellow",BODY,"X",x)
@@ -220,7 +220,7 @@ def sidewall(s):
             for y in (lo+.04,hi-.04):bolt((x+s*.025,y,z),(s,0,0),BODY)
     for z in (.88,1.57,1.79,2.73):
         if z==.88:
-            for a,b in ((back,lo if False else center-radius),(center+radius,front)):
+            for a,b in ((back,center-radius),(center+radius,front)):
                 if b>a:box("Black rub rail",(x+s*.027,(a+b)/2,z),(.044,b-a,.055),"black",BODY)
         else:box("Black rub rail",(x+s*.027,(back+front)/2,z),(.044,front-back,.048),"black",BODY)
     for i in range(int((front-back)/.12)):
@@ -346,11 +346,11 @@ def doors():
         face=[(cy+(a-cy)*.95,cz+(b-cz)*.95) for a,b in octagon]
         panel("Stop red face",face,.004,"red",arm,"X",p[0]+s*.016)
         label("STOP legend","STOP",(p[0]+s*.020,cy,cz),.119,"white",arm,"left" if s<0 else "right")
-        for z in (cz-.146,cz+.146):lamp("Stop flasher",(p[0]+s*.025,cy,z),.043,"warning",(s,0,0),arm)
+        for z,col in ((cz-.146,"stop_lower"),(cz+.146,"stop_upper")):lamp("Stop flasher",(p[0]+s*.025,cy,z),.043,col,(s,0,0),arm)
     rot(arm,[(1,0),(181,0),(201,0),(225,-90),(285,-90),(315,0)])
     # alternate warning lamps, using independent shared materials by phase for the two lenses
     # global warning red and amber are keyed as a demo pair; actual timing contract stays explicit
-    for name,phase in (("warning",0),("amber",8)):
+    for name,phase in (("warning",0),("amber",8),("stop_upper",0),("stop_lower",8)):
         p=M[name].node_tree.nodes.get("Principled BSDF")
         p.inputs["Emission Color"].default_value=(*M[name].diffuse_color[:3],1)
         e=p.inputs["Emission Strength"]
@@ -444,6 +444,8 @@ def build(output_dir):
         ("warning",(.72,.009,.005),.10,.22),("dome",(.70,.71,.63),.05,.30)]:
         mat(n,c,me,rough)
     mat("glass",(.48,.68,.72),.05,.13,.16)
+    mat("stop_upper",(.72,.009,.005),.10,.22)
+    mat("stop_lower",(.72,.009,.005),.10,.22)
     transition();roof()
     for sign in (-1,1):sidewall(sign)
     interior();doors()
