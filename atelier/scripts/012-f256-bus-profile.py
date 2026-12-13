@@ -1,4 +1,12 @@
-"""F256 Type C rev 012: nine matching passenger bays, sloped windshield, cowl and full exhaust."""
+"""F256 Type C rev 012: nine matching passenger bays, sloped windshield, cowl and full exhaust.
+
+Visual references:
+1990 Ford B700: https://www.purplewave.com/auction/120321A/item/I9674/1990-Ford-B700-Transit_Vehicles-Bus-Kansas
+1994 Ford B700 Blue Bird: https://www.purplewave.com/auction/180619/item/DD5668/1994-Ford-B700_Blue_Bird-Transit_Vehicles-Bus-Kansas
+Exhaust layout: Grand Rock school bus catalog, FD302 (1987-94 B600/B700).
+https://cdn11.bigcommerce.com/s-0105d/product_images/Catalogs/School%20Bus%20Exhaust.pdf#page=120
+Rake, sheet clearances and mounting coordinates are modeled estimates, not factory dimensions.
+"""
 import runpy
 from pathlib import Path
 import re, math
@@ -220,11 +228,17 @@ def refinements():
             o.matrix_world=mw;bpy.context.view_layer.update()
             for c,m in zip(kids,mats):c.matrix_world=m
             o["axis"]="Y"
-    # Return the sloped windshield perimeter to the straight sidewall.
+    # Continuous upper and lower reveals close the offset at the cowl and header.
+    # Two independent triangular corner transitions meet at the zero-offset height.
+    def sheet(n,v,f):
+        o=place(n,mesh(n,v,f,"yellow"),(0,0,0),body)
+        m=o.modifiers.new("Sheet gauge","SOLIDIFY");m.thickness=.004
+    sheet("Upper windshield reveal",[(-1.20,-.695,2.51),(1.20,-.695,2.51),(1.22,-.58,2.51),(-1.22,-.58,2.51)],[(0,1,2,3)])
+    sheet("Lower windshield reveal",[(-1.20,-.525,1.69),(1.20,-.525,1.69),(1.22,-.58,1.69),(-1.22,-.58,1.69)],[(0,1,2,3)])
     for k in (-1,1):
-        v=[(k*1.19,-.525,1.69),(k*1.22,-.58,1.69),(k*1.22,-.58,2.51),(k*1.19,-.695,2.51)]
-        o=place("Raked windshield corner return",mesh("Corner return",v,[(0,1,2,3)],"yellow"),(0,0,0),body)
-        m=o.modifiers.new("Sheet gauge","SOLIDIFY");m.thickness=.003
+        zmid=1.69+.83*.055/.17
+        v=[(k*1.22,-.525,1.69),(k*1.22,-.58,1.69),(k*1.22,-.58,zmid),(k*1.22,-.58,2.51),(k*1.22,-.695,2.51)]
+        sheet("Raked windshield corner return",v,[(0,1,2),(2,3,4)])
     # Coach cowl filler behind the moving hood's rear edge (Y=-.413).
     # Front edge lies aft of that edge; lower edge follows the existing fender skirt.
     # Fixed sheet and inboard weather seal are separate; original hood stays untouched.
@@ -237,17 +251,15 @@ def refinements():
         for a,b in zip(v[:-1],v[1:]):rod("Cowl folded edge",a,b,.009,"yellow",body,16)
         rod("Hood cowl seal",(k*.99,-.45,1.57),(k*1.045,-.45,1.31),.012,"black",body)
         rod("Hood cowl seal",(k*1.045,-.45,1.31),(k*1.07,-.52,1.02),.012,"black",body)
-    # Tailpipe follows inside of right rail, clear of tank at x=.708.
+    # Tailpipe follows the rail and rises across the rear axle; full suspension sweep remains to be checked.
     # Preserve silencer, delete only the short original outlet.
     for o in list(root.children):
-        if re.sub(r"\\.\\d{3,}$","",o.name) in ("Tailpipe","Exhaust soot"):
+        if re.sub(r"\.\d{3,}$","",o.name) in ("Tailpipe","Exhaust soot"):
             bpy.data.objects.remove(o,do_unlink=True)
     pts=[(.232,-2.229,.489),(.285,-2.65,.47),(.285,-4.8,.47),
          (.285,-5.48,.68),(.285,-5.84,.97),(.285,-7.13,.97),
          (.285,-7.52,.70),(.285,-8.03,.49),(.285,-9.72,.44),(.285,-9.98,.44)]
     # Smooth continuous bent tube, not disconnected overlapping cylinders.
-    from mathutils import Vector
-    import math
     path=[Vector(p) for p in pts]
     rings=[];v=[];f=[];N=48
     for i,p in enumerate(path):
@@ -288,6 +300,7 @@ def refinements():
     m=o.modifiers.new("Sheet thickness","SOLIDIFY");m.thickness=.003
     outline=[(x*.968,z-.085) for x,z in (profile(i) for i in range(49))]
     panel("Brow front closure",outline,.025,"yellow",body,"Y",-.405)
+    sheet("Roof brow lower return",[(-1.18,-.405,2.715),(1.18,-.405,2.715),(1.22,-.58,2.715),(-1.22,-.58,2.715)],[(0,1,2,3)])
     # Tapered underside connects brow to original lamp/header fascia.
     for k in (-1,1):
         v=[(k*1.22,-.58,2.80),(k*1.18,-.405,2.715),(k*1.20,-.405,2.51),(k*1.22,-.58,2.51)]
